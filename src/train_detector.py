@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Jatin Yadav
+# SPDX-License-Identifier: AGPL-3.0-only
+
 """Build the lightweight subset and fine-tune the project's YOLOv8n detector."""
 
 import argparse
@@ -15,6 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "Dataset" / "processed" / "detection_clean" / "data.yaml"
 SMALL_DATA = DATA.parent.parent / "detection_small" / "data.yaml"
 PRETRAINED = ROOT / "models" / "yolov8n.pt"
+INSTALLED_MODEL = ROOT / "models" / "license_plate_detector.pt"
 RUNS = ROOT / "output" / "runs"
 BASELINE_NAME = "yolov8n_small"
 
@@ -35,7 +39,7 @@ def setup_local_caches():
         path.mkdir(parents=True, exist_ok=True)
         os.environ[name] = str(path)
     os.environ["YOLO_OFFLINE"] = "1"
-    # Use the laptop's Arial font for plots and annotated images.
+    # Use the Windows Arial font for plots and annotated images.
     font = Path(os.environ.get("WINDIR", r"C:\Windows")) / "Fonts" / "arial.ttf"
     local_font = cache / "Ultralytics" / "Arial.ttf"
     if font.is_file() and not local_font.exists():
@@ -52,9 +56,9 @@ def copy_pairs(selected, target):
         shutil.copyfile(label, target / "labels" / label.name)
 
 
-def write_subset_yaml(file, dataset):
+def write_subset_yaml(file):
     file.write_text(
-        f"path: {dataset.as_posix()}\ntrain: train/images\nval: valid/images\nnames:\n  0: license_plate\n",
+        "train: train/images\nval: valid/images\nnames:\n  0: license_plate\n",
         encoding="utf-8",
     )
 
@@ -68,7 +72,7 @@ def make_smoke_dataset(config):
         copy_pairs(selected, smoke / images.parent.name)
     # A small copy keeps Ultralytics' smoke-test label cache separate.
     smoke_yaml = smoke / "data.yaml"
-    write_subset_yaml(smoke_yaml, smoke)
+    write_subset_yaml(smoke_yaml)
     return smoke_yaml
 
 
@@ -105,14 +109,14 @@ def make_small_dataset(config):
     with TemporaryDirectory(prefix="anpr-subset-", dir=ROOT / "output/install-temp") as temporary:
         stage = Path(temporary).resolve()
         if stage.parent != ROOT / "output/install-temp":
-            raise ValueError("Subset staging must stay inside the D: workspace.")
+            raise ValueError("Subset staging must stay inside the project workspace.")
         dataset = stage / target.name
         for key, count in (("train", 1000), ("val", 200)):
             images = DATA.parent / config[key]
             selected = representative_sample(images, count, rng)
             copy_pairs(selected, dataset / images.parent.name)
             selections.extend((images.parent.name, path.relative_to(ROOT).as_posix()) for path in selected)
-        write_subset_yaml(dataset / "data.yaml", target)
+        write_subset_yaml(dataset / "data.yaml")
         with (dataset / "selection.csv").open("w", encoding="utf-8", newline="") as file:
             writer = csv.writer(file)
             writer.writerow(("split", "cleaned_image_path"))
@@ -123,13 +127,23 @@ def make_small_dataset(config):
 
 def read_dataset_config(path, yaml):
     config = yaml.safe_load(path.read_text(encoding="utf-8"))
-    if Path(config["path"]).resolve() != path.parent or config["names"] != {0: "license_plate"}:
+    if config["names"] != {0: "license_plate"}:
         raise ValueError(f"Expected the single-class config at {path}.")
     for key in ("train", "val"):
         images = (path.parent / config[key]).resolve(strict=True)
         if not images.is_relative_to(path.parent) or not images.is_dir():
             raise ValueError(f"Unexpected dataset path for {key}: {images}")
     return config
+
+
+def training_dataset_file(path, config, yaml):
+    # Ultralytics uses the YAML's folder by default. Rebase an older file after a move.
+    if not config.get("path") or Path(config["path"]).resolve() == path.parent:
+        return path
+    portable = ROOT / "output/phase3/dataset_configs" / f"{path.parent.name}.yaml"
+    portable.parent.mkdir(parents=True, exist_ok=True)
+    portable.write_text(yaml.safe_dump({**config, "path": path.parent.as_posix()}), encoding="utf-8")
+    return portable
 
 
 def record_epoch_times(model, session_start, time_budget=None):
@@ -170,7 +184,7 @@ def record_epoch_times(model, session_start, time_budget=None):
     model.add_callback("on_fit_epoch_end", finish_epoch)
 
 
-def save_summary(model, metrics, elapsed, torch, smoke):
+def save_summary(model, metrics, elapsed, torch, publish_checkpoint):
     run = Path(model.trainer.save_dir)
     with (run / "results.csv").open(encoding="utf-8", newline="") as file:
         epochs = {int(float(row["epoch"])) for row in csv.DictReader(file)}
@@ -195,9 +209,9 @@ def save_summary(model, metrics, elapsed, torch, smoke):
         },
     }
     (run / "training_summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
-    if not smoke:
+    if publish_checkpoint and not INSTALLED_MODEL.exists():
         # Keep the original best checkpoint with its run and copy it for future inference.
-        shutil.copyfile(run / "weights" / "best.pt", ROOT / "models" / "license_plate_detector.pt")
+        shutil.copyfile(run / "weights" / "best.pt", INSTALLED_MODEL)
     print(json.dumps(summary, indent=2))
 
 
@@ -205,6 +219,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=("subset", "smoke", "baseline", "resume"))
     parser.add_argument("--batch", type=int, choices=(4, 2), help="Batch size for a fresh run (default 4)")
+    parser.add_argument("--keep-installed-model", action="store_true",
+                        help="Leave the app's detector in place and save the new weights in the training run only")
     args = parser.parse_args()
     if args.mode == "resume" and args.batch is not None:
         parser.error("Resume reuses the batch size saved in the baseline checkpoint.")
@@ -227,8 +243,12 @@ def main():
     checkpoint = baseline / "weights" / "last.pt" if args.mode == "resume" else PRETRAINED
     if not checkpoint.is_file():
         raise FileNotFoundError(checkpoint)
-    if args.mode == "baseline" and (baseline.exists() or (ROOT / "models/license_plate_detector.pt").exists()):
-        raise FileExistsError("A baseline run or final model already exists. Use resume for an interrupted run.")
+    if args.mode == "baseline" and baseline.exists():
+        raise FileExistsError("A baseline run already exists. Use resume for an interrupted run or use a separate clone.")
+    if args.mode == "baseline" and not args.keep_installed_model and INSTALLED_MODEL.exists():
+        raise FileExistsError("A detector already exists. Use --keep-installed-model to keep the new weights in the run only.")
+
+    data_file = make_smoke_dataset(config) if smoke else training_dataset_file(SMALL_DATA, config, yaml)
 
     model = YOLO(str(checkpoint), task="detect")
     # Initialize the CUDA allocator before resetting its peak counters.
@@ -240,10 +260,10 @@ def main():
         # An interrupted last.pt has optimizer and epoch state needed for a true resume.
         if model.ckpt.get("epoch", -1) < 0 or model.ckpt.get("optimizer") is None:
             raise ValueError("The baseline last.pt does not contain resumable optimizer and epoch state.")
-        metrics = model.train(resume=True, data=str(SMALL_DATA), device=0)
+        metrics = model.train(resume=True, data=str(data_file), device=0)
     else:
         metrics = model.train(
-            data=str(make_smoke_dataset(config) if smoke else SMALL_DATA),
+            data=str(data_file),
             epochs=2 if smoke else 5,
             imgsz=640 if smoke else 416,
             batch=batch,
@@ -261,7 +281,7 @@ def main():
             close_mosaic=0,
         )
     elapsed = perf_counter() - started
-    save_summary(model, metrics, elapsed, torch, smoke)
+    save_summary(model, metrics, elapsed, torch, publish_checkpoint=not smoke and not args.keep_installed_model)
 
 
 if __name__ == "__main__":

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Jatin Yadav
+# SPDX-License-Identifier: AGPL-3.0-only
+
 """Build and verify the Phase 2B dataset from the saved review decisions."""
 
 import argparse
@@ -9,6 +12,7 @@ from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+import yaml
 from PIL import Image
 
 
@@ -17,6 +21,7 @@ ORIGINAL = ROOT / "Dataset/processed/detection"
 CLEAN = ROOT / "Dataset/processed/detection_clean"
 AUDIT = ROOT / "output/phase2"
 REPORTS = ROOT / "output/phase2b"
+SAVED_REVIEW = ROOT / "docs/training_review"
 TEMP = ROOT / "output/install-temp"
 SPLITS = ("train", "valid", "test")
 PRIORITY = ("test", "valid", "train")
@@ -24,7 +29,10 @@ IMAGE_TYPES = {".jpg", ".jpeg", ".png", ".bmp", ".webp", ".tif", ".tiff"}
 
 
 def read_csv(folder, name):
-    with (folder / name).open(encoding="utf-8", newline="") as file:
+    path = folder / name
+    if not path.is_file():
+        path = SAVED_REVIEW / name
+    with path.open(encoding="utf-8", newline="") as file:
         return list(csv.DictReader(file))
 
 
@@ -213,13 +221,15 @@ def destination_name(source, split):
 def dataset_yaml():
     return (
         "# Phase 2B cleaned Roboflow v1 dataset. See README.md for the review.\n"
-        f"path: {CLEAN.as_posix()}\n"
         "train: train/images\nval: valid/images\ntest: test/images\n\nnames:\n  0: license_plate\n"
     )
 
 
 def validate(dataset, assignments, links):
-    if (dataset / "data.yaml").read_text(encoding="utf-8") != dataset_yaml():
+    config = yaml.safe_load((dataset / "data.yaml").read_text(encoding="utf-8"))
+    # The YAML's folder determines the root, including when opening an older copy.
+    config.pop("path", None)
+    if config != yaml.safe_load(dataset_yaml()):
         raise ValueError("data.yaml must use the cleaned dataset paths and license_plate class")
     checks = {}
     pixel_splits = defaultdict(Counter)

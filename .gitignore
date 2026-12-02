@@ -1,56 +1,29 @@
 # Python environments and caches
-/.venv/
-/venv/
+.venv/
+venv/
 __pycache__/
 *.py[cod]
 .pytest_cache/
 .ipynb_checkpoints/
 
-# Downloaded data, derived data, and local media
-/Dataset/Raw/
-/Dataset/processed/
-/input/images/*
-/input/videos/*
-!/input/images/.gitkeep
-!/input/videos/.gitkeep
-/reference/original_repo/
+# Local datasets, media, and reference checkout
+/Dataset/
+/input/
+/reference/
 
-# Training and inference outputs
+# Local model downloads and training checkpoints
+/models/
+*.pt
+*.pth
+*.onnx
+*.ckpt
+
+# Training runs, inference outputs, caches, and temporary files
 /runs/
-/output/*
-!/output/.gitkeep
-*.pt
-*.pth
-*.onnx
-
-# Local configuration
-/.env
-/.streamlit/secrets.toml
-
-
-# Virtual environment
-.venv/
-venv/
-
-# Dataset
-Dataset/
-
-# Model weights
-models/
-*.pt
-*.pth
-*.onnx
-
-# Temporary and generated files
-output/
-input/
-reference/
+/output/
 *.log
-
-# Python cache
-__pycache__/
-*.pyc
-.ipynb_checkpoints/
+*.tmp
+*.part
 
 # Environment and secrets
 .env

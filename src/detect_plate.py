@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Jatin Yadav
+# SPDX-License-Identifier: AGPL-3.0-only
+
 """Detect plates in an image and save the annotated image and plate crops."""
 
 import argparse
@@ -34,8 +37,16 @@ def read_image(path):
     return decode_image(path.read_bytes(), path)
 
 
-def detect_plates(model, image, confidence=0.25, device=0):
+def inference_device():
+    import torch
+
+    return 0 if torch.cuda.is_available() else "cpu"
+
+
+def detect_plates(model, image, confidence=0.25, device=None):
     """Return (left, top, right, bottom, confidence) for each plate in a BGR image."""
+    if device is None:
+        device = inference_device()
     result = model.predict(image, imgsz=416, conf=confidence, device=device, verbose=False)[0]
     height, width = image.shape[:2]
     detections = []

@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Jatin Yadav
+# SPDX-License-Identifier: AGPL-3.0-only
+
 """Local Streamlit interface for the project's image and video ANPR pipeline."""
 
 import logging
@@ -11,7 +14,7 @@ import cv2
 import pandas as pd
 import streamlit as st
 
-from src.detect_plate import MODEL_PATH, ROOT, decode_image
+from src.detect_plate import MODEL_PATH, ROOT, decode_image, inference_device
 from src.ocr_plate import annotate_image, make_reader, recognize_image
 from src.train_detector import setup_local_caches
 
@@ -85,15 +88,14 @@ PAGE_STYLE = """
 @st.cache_resource(show_spinner=False)
 def load_models():
     setup_local_caches()
-    import torch
     from ultralytics import YOLO
 
     if not MODEL_PATH.is_file():
-        raise FileNotFoundError("The trained detector is missing from models/.")
-    gpu = torch.cuda.is_available()
+        raise FileNotFoundError("The trained detector is missing. Run setup_models.py as described in README.md.")
+    device = inference_device()
     detector = YOLO(str(MODEL_PATH))
-    reader = make_reader(gpu=gpu)
-    return detector, reader, 0 if gpu else "cpu", Lock()
+    reader = make_reader(gpu=device != "cpu")
+    return detector, reader, device, Lock()
 
 
 def process_frame(image, confidence, frame_number=None):

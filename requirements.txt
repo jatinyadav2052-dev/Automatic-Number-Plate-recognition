@@ -1,6 +1,6 @@
 # Windows x64, Python 3.13. Install the matching PyTorch pair first.
-# NVIDIA GPU: python -m pip install torch==2.14.1 torchvision==0.29.1 --index-url https://download.pytorch.org/whl/cu126
-# CPU only: replace cu126 in that command with cpu.
+# CPU: python -m pip install torch==2.14.1 torchvision==0.29.1 --index-url https://download.pytorch.org/whl/cpu
+# Compatible NVIDIA GPU: replace cpu in the index URL with cu126.
 
 torch==2.14.1
 torchvision==0.29.1
@@ -13,6 +13,7 @@ easyocr==1.7.2
 streamlit==1.67.0
 
 # Dataset tables, charts, and a Python kernel for the notebook.
+PyYAML==6.0.4
 pandas==2.3.3
 matplotlib==3.10.8
 ipykernel==6.30.1

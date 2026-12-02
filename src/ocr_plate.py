@@ -1,3 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Jatin Yadav
+# SPDX-License-Identifier: AGPL-3.0-only
+
 """Read characters from a plate crop or from plates detected in a full image."""
 
 import argparse
@@ -9,10 +12,10 @@ from pathlib import Path
 import cv2
 
 if __package__:
-    from .detect_plate import MODEL_PATH, ROOT, detect_plates, read_image, save_image
+    from .detect_plate import MODEL_PATH, ROOT, detect_plates, inference_device, read_image, save_image
     from .train_detector import setup_local_caches
 else:
-    from detect_plate import MODEL_PATH, ROOT, detect_plates, read_image, save_image
+    from detect_plate import MODEL_PATH, ROOT, detect_plates, inference_device, read_image, save_image
     from train_detector import setup_local_caches
 
 
@@ -23,10 +26,12 @@ OCR_REVIEW = ROOT / "Dataset/processed/ocr/ocr_evaluation.csv"
 PLATE_CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .-"
 
 
-def make_reader(gpu=True):
+def make_reader(gpu=None):
     setup_local_caches()
     import easyocr
 
+    if gpu is None:
+        gpu = inference_device() != "cpu"
     return easyocr.Reader(
         ["en"], gpu=gpu, model_storage_directory=str(MODEL_DIR),
         user_network_directory=str(ROOT / "output/cache/easyocr/user_network"),
@@ -76,7 +81,7 @@ def recognize_plate(reader, crop):
     return prepared, text, confidence
 
 
-def recognize_image(model, reader, image, confidence=0.25, device=0):
+def recognize_image(model, reader, image, confidence=0.25, device=None):
     plates = []
     for box in detect_plates(model, image, confidence, device):
         left, top, right, bottom, _ = box
@@ -171,11 +176,14 @@ def main():
     if not 0 <= args.conf <= 1:
         parser.error("--conf must be between 0 and 1")
 
+    setup_local_caches()
+    device = "cpu" if args.cpu else inference_device()
+    use_gpu = device != "cpu"
     if args.evaluate:
-        evaluate_verified(not args.cpu)
+        evaluate_verified(use_gpu)
         return
     image = read_image(args.image)
-    reader = make_reader(not args.cpu)
+    reader = make_reader(use_gpu)
     if args.crop:
         prepared, text, score = recognize_plate(reader, image)
         save_plate_results(new_result_folder(args.image.stem), [(None, image, prepared, text, score)])
@@ -184,7 +192,7 @@ def main():
     from ultralytics import YOLO
 
     model = YOLO(str(MODEL_PATH))
-    plates = recognize_image(model, reader, image, args.conf, "cpu" if args.cpu else 0)
+    plates = recognize_image(model, reader, image, args.conf, device)
     save_plate_results(new_result_folder(args.image.stem), plates, image)
 
 
