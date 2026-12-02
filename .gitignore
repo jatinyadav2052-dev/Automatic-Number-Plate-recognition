@@ -1,0 +1,66 @@
+# Python environments and caches
+/.venv/
+/venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Downloaded data, derived data, and local media
+/Dataset/Raw/
+/Dataset/processed/
+/input/images/*
+/input/videos/*
+!/input/images/.gitkeep
+!/input/videos/.gitkeep
+/reference/original_repo/
+
+# Training and inference outputs
+/runs/
+/output/*
+!/output/.gitkeep
+*.pt
+*.pth
+*.onnx
+
+# Local configuration
+/.env
+/.streamlit/secrets.toml
+
+
+# Virtual environment
+.venv/
+venv/
+
+# Dataset
+Dataset/
+
+# Model weights
+models/
+*.pt
+*.pth
+*.onnx
+
+# Temporary and generated files
+output/
+input/
+reference/
+*.log
+
+# Python cache
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Environment and secrets
+.env
+.env.*
+.streamlit/secrets.toml
+
+# IDE files
+.vscode/
+
+# System files
+.DS_Store
+Thumbs.db
+

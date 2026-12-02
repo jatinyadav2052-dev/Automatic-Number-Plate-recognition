@@ -1,0 +1,27 @@
+[server]
+address = "127.0.0.1"
+headless = true
+maxUploadSize = 50
+
+[browser]
+gatherUsageStats = false
+
+[theme]
+base = "light"
+primaryColor = "#0891B2"
+backgroundColor = "#F0F4F8"
+secondaryBackgroundColor = "#E7F0F7"
+textColor = "#14283F"
+borderColor = "#D5E2EC"
+dataframeHeaderBackgroundColor = "#E7F0F7"
+baseRadius = "0.75rem"
+buttonRadius = "0.65rem"
+showWidgetBorder = true
+font = "sans serif"
+
+[theme.sidebar]
+primaryColor = "#67E8F9"
+backgroundColor = "#14283F"
+secondaryBackgroundColor = "#203952"
+textColor = "#FFFFFF"
+borderColor = "#45647F"
