@@ -2,7 +2,7 @@
 
 B.Tech Computer Vision project using YOLOv8n to locate license plates, OpenCV to crop and process them, and EasyOCR to read their characters. A local Streamlit app lets you upload images and videos, review predictions, and export a CSV.
 
-Original project code copyright © 2026 Jatin Yadav, licensed under the [GNU Affero General Public License v3.0](LICENSE). Model weights, datasets, and third-party software have their own terms. See [model and dataset redistribution](#model-and-dataset-redistribution).
+Original project code copyright © 2026 Jatin Yadav, licensed under the GNU Affero General Public License v3.0. Model weights, datasets, and third-party software have their own terms. [Project license](LICENSE) · [Third-party notices and credits](THIRD_PARTY_NOTICES.md) · [Redistribution review](#model-and-dataset-redistribution)
 
 ## Run on Windows without training
 
@@ -84,11 +84,11 @@ The expected SHA-256 for this checkpoint is `378b50e28624cf2648768653225018bfc5f
 
 ## Model and dataset redistribution
 
-- **Trained YOLOv8n detector and official starter weights.** This detector was fine-tuned from Ultralytics YOLOv8n on the Roboflow v1 detection dataset. Ultralytics applies AGPL-3.0 by default to its fine-tuned models and publishes guidance on releasing the application’s corresponding source, training scripts, configurations, notices, and weights. Before distributing the custom detector, confirm the rights to release the project under AGPL-3.0, including any applicable obligations for training data, or confirm that an Ultralytics Enterprise agreement authorizes the planned distribution. Record the terms in the project’s licensing notices. The training setup obtains the official starter checkpoint directly from Ultralytics. [Ultralytics licensing](https://www.ultralytics.com/license) · [Ultralytics AGPL-3.0 guidance](https://docs.ultralytics.com/help/contributing/#how-to-comply-with-agpl-30) · [Official YOLOv8n model](https://huggingface.co/Ultralytics/YOLOv8/blob/main/yolov8n.pt)
-- **EasyOCR CRAFT and English Gen2.** The EasyOCR repository is Apache-2.0. The official Model Hub authorizes downloading both weights directly. The sources checked here did not establish separate redistribution terms for both model binaries. Use the official downloads and confirm those terms with the rights holders before re-uploading either file. [EasyOCR repository license](https://github.com/JaidedAI/EasyOCR/blob/v1.7.2/LICENSE) · [Official Model Hub](https://www.jaided.ai/easyocr/modelhub/)
-- **Roboflow detection data and Kaggle OCR data.** Both dataset publishers list CC BY 4.0. If you redistribute data, credit the creators, link to the source and license, and describe changes such as exclusions and split reassignment. Keep the Roboflow export’s attribution file and check the rights for its upstream images, plus any applicable privacy or third-party restrictions. Direct downloads from the publishers keep users on the original source pages. [Roboflow v1 export](https://universe.roboflow.com/roboflow-universe-projects/license-plate-recognition-rxg4e/dataset/1) · [Kaggle OCR dataset](https://www.kaggle.com/datasets/umar1103/final-licence) · [Kaggle license metadata](https://api.kaggle.com/v1/datasets/view/umar1103/final-licence) · [CC BY 4.0 terms](https://creativecommons.org/licenses/by/4.0/)
+- **Trained detector.** Ultralytics applies AGPL-3.0 by default to its fine-tuned YOLO models. Its guidance covers corresponding source, training scripts, configurations, notices, and weights. The custom checkpoint was trained on the Roboflow v1 export, which is listed under CC BY 4.0 and combines six credited upstream projects. Some upstream licenses and original image rights remain unverified. The available terms leave redistribution of this checkpoint unresolved. [Ultralytics licensing](https://www.ultralytics.com/license) · [Ultralytics AGPL-3.0 guidance](https://docs.ultralytics.com/help/contributing/#how-to-comply-with-agpl-30) · [Roboflow v1 export](https://universe.roboflow.com/roboflow-universe-projects/license-plate-recognition-rxg4e/dataset/1) · [Creative Commons guidance on AI training](https://creativecommons.org/using-cc-licensed-works-for-ai-training-2/)
+- **Datasets and review records.** Roboflow’s terms require the author’s permission to rehost downloaded datasets and content. CC BY 4.0 requires attribution for covered sharing and may leave separate privacy and other rights to check. The raw training review CSVs include original image filenames, some with possible registration identifiers, and detailed notes about individual images. The CSVs and source imagery stay local. The Kaggle data was used for OCR review. [Roboflow Terms, section 5](https://roboflow.com/terms) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · [Kaggle OCR dataset](https://www.kaggle.com/datasets/umar1103/final-licence)
+- **EasyOCR weights.** The Apache-2.0 license covers the EasyOCR source. Separate redistribution terms for both model binaries could not be confirmed, so setup obtains CRAFT and English Gen2 directly from the publisher’s releases. [EasyOCR source license](https://github.com/JaidedAI/EasyOCR/blob/v1.7.2/LICENSE) · [Official Model Hub](https://www.jaided.ai/easyocr/modelhub/)
 
-The release excludes all three inference weight files from new checkouts. The trained detector’s redistribution remains unconfirmed. The local detector can be reused, and setup fetches missing EasyOCR weights from their publisher. Earlier Git commits still contain the three weight files. [GitHub instructions for ignoring tracked files](https://docs.github.com/en/get-started/git-basics/ignoring-files)
+The current release excludes the three inference weights and the raw review CSVs from its file tree. Earlier Git commits still contain copies. Removing those copies from GitHub requires a coordinated history cleanup. [GitHub guidance on removing data from history](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository)
 
 ## Problem and objectives
 
@@ -131,7 +131,7 @@ ANPR/
 ├── run_app.bat                 Windows launcher
 ├── setup_models.py             Check and download model weights
 ├── src/                        Dataset cleaning, training, evaluation, inference, OCR
-├── docs/                       Viva guide and saved detection review decisions
+├── docs/                       Viva guide and locally stored detection review inputs
 ├── Dataset/
 │   ├── Raw/                    Original Kaggle OCR images
 │   └── processed/              Roboflow ZIP, imported and cleaned splits, subset, OCR review
@@ -252,7 +252,7 @@ The final revalidation found zero repeated pixel groups and zero confirmed relat
 
 The [cleaning report](output/phase2b/cleaning_report.txt), [per-image manifest](output/phase2b/image_manifest.csv), [uncertain pairs](output/phase2b/uncertain_pairs.csv), and [full-image-box review](output/phase2b/full_image_box_review.jpg) are in `output/phase2b/`. Each confirmed relationship and exact-copy annotation decision has a CSV record there.
 
-The [saved review decisions](docs/training_review/) provide the eight CSV inputs for the cleaning script. From the project folder, verify an existing cleaned dataset with the project interpreter.
+The cleaner uses eight local review CSVs to reproduce the recorded split. If you already have authorized copies of the review inputs, place them in `docs/training_review/`, or keep the original audit files under `output/phase2/` and `output/phase2b/`. A fresh public checkout contains the cleaning procedure and aggregate results. Reproducing the exact recorded split requires those local inputs. With the inputs available, verify an existing cleaned dataset from the project folder.
 
 ```powershell
 & '.\.venv\Scripts\python.exe' -B src\clean_detection_dataset.py --validate
@@ -264,7 +264,7 @@ The same command without `--validate` builds a cleaned copy from the downloaded 
 
 Transfer learning starts with the official YOLOv8n weights, which already learned visual features from COCO. Ultralytics adapts the detector to one class, `license_plate`, and fine-tunes it on plate boxes. The model learns from the training split, and validation selects the best checkpoint. The 1,203-image test split stays held out. [Ultralytics YOLOv8 documentation](https://docs.ultralytics.com/models/yolov8) · [Official pretrained checkpoint](https://huggingface.co/Ultralytics/YOLOv8/blob/main/yolov8n.pt)
 
-To reproduce the training, use a fresh clone with the CUDA Python environment from the Windows instructions and the [Roboflow v1 export](#archive-and-layout) extracted into `Dataset/processed/detection/`. Existing runs stay in their own workspace. Confirm the CUDA check prints `True` before running training. From the project folder, run the following commands in order.
+To reproduce the training, use the CUDA Python environment from the Windows instructions, the Roboflow v1 export extracted into `Dataset/processed/detection/`, and the local review inputs described above. Confirm the CUDA check prints `True` before running training. From the project folder, run the following commands in order. [Roboflow archive layout](#archive-and-layout)
 
 ```powershell
 $python = '.\.venv\Scripts\python.exe'
@@ -369,7 +369,7 @@ Run these commands from the project folder.
 
 The evaluation scores only review rows with a verified transcription. It compares the normalized prediction with the normalized transcription character for character. The current review has 200 records and zero verified transcriptions, so exact-match accuracy is unavailable. [OCR evaluation summary](output/ocr/evaluation/summary.json)
 
-The GPU check covered a two-line crop, full images, and an image with no plate. The two-line crop produced `54S50882`. The mixed-script example produced extra characters, and the angled Latin plate showed character substitutions. Clipped, blurred, or low-contrast crops can also cause errors. [Two-line crop](output/ocr/demo_two_line_crop/plates.csv) · [Mixed-script example](output/ocr/demo_full_image/annotated.jpg) · [Angled plate](output/ocr/CarLongPlate275_jpg.rf.b31526d21f48154e43d48ef037a29755/annotated.jpg) · [No-plate example](output/ocr/demo_no_plate/annotated.jpg)
+The GPU check covered a two-line crop, full images, and an image with no plate. The mixed-script example produced extra characters, and the angled Latin plate showed character substitutions. Clipped, blurred, or low-contrast crops can also cause errors.
 
 ## Phase 6 local Streamlit website
 
@@ -412,9 +412,9 @@ The batch launcher returned HTTP 200 when started from outside a project folder 
 ### Manual demo for the viva
 
 1. Run the launch command above and open the printed local URL. Keep the confidence slider at **0.25**.
-2. In **Image** mode, upload the single-plate JPG, click **Detect Number Plate**, and point out the original, rectangle, crop, recognized text, and two confidence values. Compare the text with the visible crop. [Single-plate JPG](Dataset/processed/detection_clean/test/images/CarLongPlate275_jpg.rf.b31526d21f48154e43d48ef037a29755.jpg)
-3. Upload the multi-plate JPG and show that each crop has a row. Click **Download CSV** and open it in a text editor. To retain leading zeros in a spreadsheet, import the recognized-plate column as text. [Multi-plate JPG](Dataset/processed/detection_clean/test/images/1649292507305_jpeg_jpg.rf.52b046b1f1e5be04a23c7296ddd0cbe6.jpg)
-4. Upload the background image and check the no-plate message. To try the invalid-file case, upload a small text file saved with a `.jpg` extension and check the error message. [Background JPG](Dataset/processed/detection_clean/test/images/image28_jpeg_jpg.rf.8d2d3b10a137dbfeaa66e07b463f9d48.jpg)
+2. In **Image** mode, upload a JPG you have permission to use with one visible plate. Click **Detect Number Plate** and compare the recognized text with the displayed crop.
+3. Upload a JPG containing multiple plates and show that each detected plate has a row. Click **Download CSV** and open it in a text editor. To retain leading zeros in a spreadsheet, import the recognized-plate column as text.
+4. Upload an image without a plate and check the no-plate message. To try the invalid-file case, upload a small text file saved with a `.jpg` extension and check the error message.
 5. If you have a short, playable MP4, switch to **Video** and click **Analyze Video**. Show the sampled frames and frame numbers in the CSV. Explain the difference between a sampled frame and a tracked vehicle.
 
 ### Limitations and future improvements

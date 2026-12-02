@@ -10,6 +10,7 @@ __pycache__/
 /Dataset/
 /input/
 /reference/
+/docs/training_review/
 
 # Local model downloads and training checkpoints
 /models/
